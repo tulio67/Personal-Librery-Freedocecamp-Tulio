@@ -26,24 +26,23 @@ suite("Functional Tests", function () {
       .end(function (err, res) {
         assert.equal(res.status, 200);
         assert.isArray(res.body, "response should be an array");
-        if (!res.body[0]) {
-          done();
+        if (res.body.length > 0) {
+          assert.property(
+            res.body[0],
+            "commentcount",
+            "Books in array should contain commentcount"
+          );
+          assert.property(
+            res.body[0],
+            "title",
+            "Books in array should contain title"
+          );
+          assert.property(
+            res.body[0],
+            "_id",
+            "Books in array should contain _id"
+          );
         }
-        assert.property(
-          res.body[0],
-          "commentcount",
-          "Books in array should contain commentcount"
-        );
-        assert.property(
-          res.body[0],
-          "title",
-          "Books in array should contain title"
-        );
-        assert.property(
-          res.body[0],
-          "_id",
-          "Books in array should contain _id"
-        );
         done();
       });
   });
@@ -93,94 +92,94 @@ suite("Functional Tests", function () {
             done();
           });
       });
+    });
 
-      suite("GET /api/books/[id] => book object with [id]", function () {
-        test("Test GET /api/books/[id] with id not in db", function (done) {
+    suite("GET /api/books/[id] => book object with [id]", function () {
+      test("Test GET /api/books/[id] with id not in db", function (done) {
+        chai
+          .request(server)
+          .get("/api/books/invalidID")
+          .end(function (err, res) {
+            assert.equal(res.status, 200);
+            assert.equal(res.text, "no book exists");
+            done();
+          });
+      });
+
+      test("Test GET /api/books/[id] with valid id in db", function (done) {
+        chai
+          .request(server)
+          .get("/api/books/" + bookID)
+          .end(function (err, res) {
+            assert.equal(res.status, 200);
+            assert.equal(res.body.title, "test-title");
+            done();
+          });
+      });
+    });
+
+    suite(
+      "POST /api/books/[id] => add comment/expect book object with id",
+      function () {
+        test("Test POST /api/books/[id] with comment", function (done) {
           chai
             .request(server)
-            .get("/api/books/invalidID")
+            .post("/api/books/" + bookID)
+            .send({ comment: "test-comment" })
+            .end(function (err, res) {
+              assert.equal(res.status, 200);
+              assert.equal(res.body.comments[0], "test-comment");
+              done();
+            });
+        });
+
+        test("Test POST /api/books/[id] without comment field", function (done) {
+          chai
+            .request(server)
+            .post("/api/books/" + bookID)
+            .send({})
+            .end(function (err, res) {
+              assert.equal(res.status, 200);
+              assert.equal(res.text, "missing required field comment");
+              done();
+            });
+        });
+
+        test("Test POST /api/books/[id] with comment, id not in db", function (done) {
+          chai
+            .request(server)
+            .post("/api/books/" + "invalidID")
+            .send({ comment: "test-comment" })
             .end(function (err, res) {
               assert.equal(res.status, 200);
               assert.equal(res.text, "no book exists");
               done();
             });
-
-          test("Test GET /api/books/[id] with valid id in db", function (done) {
-            chai
-              .request(server)
-              .get("/api/books/" + bookID)
-              .end(function (err, res) {
-                assert.equal(res.status, 200);
-                assert.equal(res.body.title, "test-title");
-                done();
-              });
-          });
         });
+      }
+    );
 
-        suite(
-          "POST /api/books/[id] => add comment/expect book object with id",
-          function () {
-            test("Test POST /api/books/[id] with comment", function (done) {
-              chai
-                .request(server)
-                .post("/api/books/" + bookID)
-                .send({ comment: "test-comment" })
-                .end(function (err, res) {
-                  assert.equal(res.status, 200);
-                  assert.equal(res.body.comments[0], "test-comment");
-                  done();
-                });
-            });
-
-            test("Test POST /api/books/[id] without comment field", function (done) {
-              chai
-                .request(server)
-                .post("/api/books/" + bookID)
-                .send({})
-                .end(function (err, res) {
-                  assert.equal(res.status, 200);
-                  assert.equal(res.text, "missing required field comment");
-                  done();
-                });
-            });
-
-            test("Test POST /api/books/[id] with comment, id not in db", function (done) {
-              chai
-                .request(server)
-                .post("/api/books/" + "invalidID")
-                .send({ comment: "test-comment" })
-                .end(function (err, res) {
-                  assert.equal(res.status, 200);
-                  assert.equal(res.text, "no book exists");
-                  done();
-                });
-            });
-          }
-        );
-
-        suite("DELETE /api/books/[id] => delete book object id", function () {
-          test("Test DELETE /api/books/[id] with valid id in db", function (done) {
-            chai
-              .request(server)
-              .delete("/api/books/" + bookID)
-              .end(function (err, res) {
-                assert.equal(res.status, 200);
-                assert.equal(res.text, "delete successful");
-                done();
-              });
+    suite("DELETE /api/books/[id] => delete book object id", function () {
+      test("Test DELETE /api/books/[id] with valid id in db", function (done) {
+        chai
+          .request(server)
+          .delete("/api/books/" + bookID)
+          .end(function (err, res) {
+            assert.equal(res.status, 200);
+            assert.equal(res.text, "delete successful");
+            done();
           });
+      });
 
-          test("Test DELETE /api/books/[id] with  id not in db", function (done) {
-            chai
-              .request(server)
-              .delete("/api/books/" + "invalidID")
-              .end(function (err, res) {
-                assert.equal(res.status, 200);
-                assert.equal(res.text, "no book exists");
-                done();
-              });
+      test("Test DELETE /api/books/[id] with  id not in db", function (done) {
+        chai
+          .request(server)
+          .delete("/api/books/" + "invalidID")
+          .end(function (err, res) {
+            assert.equal(res.status, 200);
+            assert.equal(res.text, "no book exists");
+            done();
           });
-        });
       });
     });
   });
